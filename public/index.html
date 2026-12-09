@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTrack – Smart Expense & Budget Manager</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2716%27 fill=%27%23314236%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-size=%2717%27 text-anchor=%27middle%27 fill=%27%23e9d9c8%27 font-family=%27Georgia%27%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<aside class="rail" aria-label="Sections">
+  <a class="rail-logo" href="#top" aria-label="FinTrack">₹</a>
+  <nav>
+    <a href="#top"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/></svg>Overview</a>
+    <a href="#add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</a>
+    <a href="#budget"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>Budget</a>
+    <a href="#charts"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Charts</a>
+    <a href="#analysis"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Analysis</a>
+    <a href="#activity"><svg viewBox="0 0 24 24"><path d="M4 12h4l3-7 4 14 3-7h2"/></svg>Activity</a>
+  </nav>
+</aside>
+
+<div class="shell">
+  <header class="top">
+    <div class="greet"><span class="spark">&#9632;</span> <span id="greeting">Welcome back</span> <b id="today"></b></div>
+    <div class="month-picker">
+      <button id="prevMonth" aria-label="Previous month">‹</button>
+      <input type="month" id="monthInput" aria-label="Select month">
+      <button id="nextMonth" aria-label="Next month">›</button>
+    </div>
+  </header>
+
+  <section class="intro" id="top">
+    <div class="intro-text">
+      <span class="eyebrow">Expense &amp; budget manager</span>
+      <h1>Own your<br><em>money.</em></h1>
+      <p>Track every rupee in and out. Set limits. Stay in control of the month.</p>
+      <a class="cta" href="#add">Log a transaction</a>
+    </div>
+    <div class="networth">
+      <div class="nw-head"><span>NET BALANCE // THIS MONTH</span></div>
+      <div class="nw-value"><strong id="sumBalance" class="pos">₹0</strong></div>
+      <p class="nw-sub">Savings rate <b id="sumRate">0%</b></p>
+      <div class="chart-box nw-chart"><canvas id="trendChart"></canvas></div>
+      <p class="nw-cap">Income vs expenses, last 6 months<span id="trendEmpty" hidden> · sample curve, add a transaction to see yours</span></p>
+    </div>
+  </section>
+
+  <h3 class="eyebrow-h">This month at a glance</h3>
+  <section class="cards">
+    <div class="card"><i class="ico sage"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i><span>Income</span><strong id="sumIncome" class="pos">₹0</strong></div>
+    <div class="card"><i class="ico clay"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></i><span>Expenses</span><strong id="sumExpense" class="neg">₹0</strong></div>
+    <div class="card"><i class="ico sage"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></i><span>Savings rate</span><strong id="sumRate2">—</strong></div>
+    <div class="card"><i class="ico clay"><svg viewBox="0 0 24 24"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg></i><span>Transactions</span><strong id="sumCount">0</strong></div>
+  </section>
+
+  <div class="grid">
+    <section class="panel" id="add">
+      <h2>Add transaction</h2>
+      <form id="txForm" class="form">
+        <div class="toggle" role="radiogroup" aria-label="Type">
+          <label><input type="radio" name="type" value="expense" checked><span>Expense</span></label>
+          <label><input type="radio" name="type" value="income"><span>Income</span></label>
+        </div>
+        <label>Amount (₹)<input type="number" id="txAmount" min="0.01" step="0.01" required></label>
+        <label>Category<select id="txCategory" required></select></label>
+        <label>Date<input type="date" id="txDate" required></label>
+        <label>Note<input type="text" id="txNote" maxlength="60" placeholder="Optional"></label>
+        <button class="btn" type="submit">Add</button>
+      </form>
+    </section>
+
+    <section class="panel" id="budget">
+      <h2>Monthly budget</h2>
+      <form id="budgetForm" class="inline-form">
+        <label>Overall limit (₹)<input type="number" id="budgetTotal" min="0" step="100" placeholder="e.g. 30000"></label>
+        <button class="btn" type="submit">Save</button>
+      </form>
+      <div id="overallBar"></div>
+      <h3>Category limits</h3>
+      <div id="catBudgets" class="cat-budgets"></div>
+    </section>
+  </div>
+
+  <div class="grid" id="charts">
+    <section class="panel">
+      <h2>Spending by category</h2>
+      <div class="chart-box"><canvas id="catChart"></canvas></div>
+      <p id="catEmpty" class="empty" hidden>No expenses this month.</p>
+    </section>
+    <section class="quote" style="background-image:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.9)),url(img/quote.jpg)">
+      <span class="spark">&#9632;</span>
+      <p>Discipline is choosing what you want most over what you want now.</p>
+      <small>Stay on budget</small>
+    </section>
+  </div>
+
+  <section class="panel" id="analysis">
+    <h2>Category analysis</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Category</th><th>Spent</th><th>Share</th><th>Limit</th><th>Status</th></tr></thead>
+        <tbody id="analysisBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="activity">
+    <div class="panel-head">
+      <h2>Transactions</h2>
+      <div class="filters">
+        <select id="filterType" aria-label="Filter type">
+          <option value="all">All</option><option value="expense">Expenses</option><option value="income">Income</option>
+        </select>
+        <button id="exportBtn" class="btn ghost" type="button">Export CSV</button>
+      </div>
+    </div>
+    <ul id="txList" class="tx-list"></ul>
+    <p id="txEmpty" class="empty" hidden>No transactions for this month yet.</p>
+  </section>
+
+  <h3 class="eyebrow-h">Quick actions</h3>
+  <section class="quick">
+    <button type="button" data-q="income"><i class="ico sage"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></i>Add income<em>›</em></button>
+    <button type="button" data-q="expense"><i class="ico clay"><svg viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></i>Add expense<em>›</em></button>
+    <button type="button" data-q="budget"><i class="ico sage"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg></i>Set budget<em>›</em></button>
+    <button type="button" data-q="export"><i class="ico clay"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></i>Export CSV<em>›</em></button>
+  </section>
+
+  <footer class="footer">Your data is saved in a SQL database. Photos from Unsplash.</footer>
+</div>
+<script src="app.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
